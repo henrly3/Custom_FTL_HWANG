@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>먹게임</title>
-<meta name="claude:search" content="식당 테이블에서 QR로 여는 모바일 미니게임 데모 페이지입니다. 이름을 넣고 사다리를 타서 오늘 계산할 사람을 정하거나, 메뉴를 넣고 룰렛을 돌려 먹을 메뉴를 고릅니다. 토마토색 상단과 둥근 한글 글씨의 밝은 식당 분위기 화면입니다. 사다리타기, 돌림판, 메뉴 추천 게임이라고도 부릅니다.">
+<meta name="claude:search" content="식당 테이블에서 QR로 여는 모바일 미니게임 데모 페이지입니다. 이름을 넣고 사다리를 타서 오늘 계산할 사람을 정하거나, 메뉴를 넣고 룰렛을 돌려 먹을 메뉴를 고릅니다. 토마토색 상단과 둥근 한글 글씨의 밝은 식당 분위기 화면입니다. 사다리타기, 돌림판, 고기 굽는 타이밍에 맞춰 누르고 점선에 맞춰 자르는 고기 굽기 게임도 있습니다. 메뉴 추천 게임, 타이밍 게임이라고도 부릅니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
@@ -20,8 +20,8 @@ header p{margin:6px 0 0;opacity:.92}
 #store{font:inherit;color:#fff;background:transparent;border:0;border-bottom:2px dashed #ffffff88;text-align:center;width:min(260px,80%);padding:2px 4px;font-size:16px}
 #store:focus{outline:none;border-bottom-color:var(--yel)}
 main{max-width:720px;margin:-44px auto 40px;padding:0 16px}
-.tabs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:14px}
-.tabs button{font:20px Jua,sans-serif;min-height:52px;border:0;border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 2px 0 var(--line);cursor:pointer}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.tabs button{font:18px/1.15 Jua,sans-serif;padding:4px;min-height:52px;border:0;border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 2px 0 var(--line);cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--yel);color:#2a1a14}
 section{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 3px 0 var(--line)}
 section[hidden]{display:none}
@@ -47,6 +47,18 @@ textarea:focus,input:focus,button:focus-visible{outline:3px solid var(--yel);out
 .wheelbox svg{width:100%;display:block}
 #wh{transform-origin:0 0;transition:transform 4.2s cubic-bezier(.12,.7,.1,1)}
 .pin{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:28px solid var(--ink);filter:drop-shadow(0 2px 0 var(--yel))}
+#grill{width:100%;display:block;margin-top:6px;border-radius:18px;touch-action:manipulation;cursor:pointer}
+.gauge{position:relative;height:26px;border-radius:13px;margin-top:12px;background:linear-gradient(90deg,#f28fa0 0%,#c8683f 50%,#3a2418 100%);overflow:hidden}
+.gauge .zone{position:absolute;top:0;bottom:0;background:#ffffffcc;border:2px solid #fff;border-radius:6px;mix-blend-mode:normal}
+.gauge .needle{position:absolute;top:-3px;bottom:-3px;width:6px;margin-left:-3px;background:var(--ink);border-radius:3px;box-shadow:0 0 0 2px var(--card)}
+.gl{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:4px}
+.score{display:flex;justify-content:space-between;align-items:center;font:20px Jua,sans-serif;margin-top:4px}
+.score b{color:var(--red);font-size:28px}
+#gbtn{width:100%;min-height:60px;font-size:24px;margin-top:12px}
+.rank{margin:12px 0 0;padding:0;list-style:none;counter-reset:r}
+.rank li{display:flex;justify-content:space-between;padding:8px 12px;border-radius:12px;background:var(--bg);margin-top:6px;counter-increment:r}
+.rank li::before{content:counter(r) "위";font-family:Jua,sans-serif;color:var(--red);width:3em}
+.rank li span{flex:1}
 footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 30px}
 @media(prefers-reduced-motion:reduce){#wh{transition:none}}
 </style>
@@ -60,6 +72,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 30px}
   <div class="tabs" role="tablist">
     <button id="t1" role="tab" aria-selected="true" aria-controls="p1">🪜 누가 쏠까?</button>
     <button id="t2" role="tab" aria-selected="false" aria-controls="p2">🎡 뭐 먹지?</button>
+    <button id="t3" role="tab" aria-selected="false" aria-controls="p3">🥩 고기 굽기</button>
   </div>
 
   <section id="p1" role="tabpanel" aria-labelledby="t1">
@@ -90,6 +103,21 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 30px}
     <div class="wheelbox"><div class="pin"></div><svg viewBox="-110 -110 220 220" aria-label="메뉴 룰렛"><g id="wh"></g><circle r="14" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/></svg></div>
     <div class="res" id="wres" aria-live="polite"></div>
   </section>
+
+  <section id="p3" role="tabpanel" aria-labelledby="t3" hidden>
+    <h2>고기 굽기 장인 테스트</h2>
+    <p class="sub">고기 3점! 노릇할 때 뒤집고, 점선에 맞춰 자르세요. 화면이나 버튼을 눌러도 돼요.</p>
+    <label for="gname">도전자 이름</label>
+    <input id="gname" type="text" value="민수" maxlength="10">
+    <div class="score"><span id="gstep">준비</span><span>점수 <b id="gscore">0</b></span></div>
+    <svg id="grill" viewBox="0 0 320 200" role="img" aria-label="불판 위의 고기"></svg>
+    <div class="gauge" id="gauge"><div class="zone" id="gzone"></div><div class="needle" id="gneedle"></div></div>
+    <div class="gl"><span>날것</span><span>딱 좋음</span><span>숯덩이</span></div>
+    <button class="btn" id="gbtn">시작!</button>
+    <div class="res" id="gres" aria-live="polite"></div>
+    <h2 style="font-size:20px;margin-top:16px">오늘의 테이블 랭킹</h2>
+    <ol class="rank" id="grank"></ol>
+  </section>
 </main>
 <footer>데모 화면입니다 · 이름과 메뉴는 예시이며 이 기기에만 저장돼요</footer>
 
@@ -102,9 +130,9 @@ const save=(k,v)=>{try{localStorage.setItem('mukgame-'+k,v)}catch(e){}};
 const load=k=>{try{return localStorage.getItem('mukgame-'+k)}catch(e){return null}};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-for(const id of ['store','names','prize','menus']){const v=load(id);if(v!==null)$('#'+id).value=v;$('#'+id).addEventListener('input',e=>save(id,e.target.value))}
+for(const id of ['store','names','prize','menus','gname']){const v=load(id);if(v!==null)$('#'+id).value=v;$('#'+id).addEventListener('input',e=>save(id,e.target.value))}
 
-const tabs=[['#t1','#p1'],['#t2','#p2']];
+const tabs=[['#t1','#p1'],['#t2','#p2'],['#t3','#p3']];
 tabs.forEach(([t,p])=>$(t).addEventListener('click',()=>{tabs.forEach(([t2,p2])=>{$(t2).setAttribute('aria-selected',t2===t);$(p2).hidden=p2!==p})}));
 
 /* ---------- 사다리 ---------- */
@@ -180,6 +208,79 @@ $('#spin').addEventListener('click',()=>{
   setTimeout(()=>{spinning=false;$('#spin').disabled=false;$('#wres').innerHTML=`오늘은 <b>${esc(menus[i])}</b> 어때요? 😋`},reduce?50:4300);
 });
 drawWheel();
+}
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MEATS=3,GMAX=20,CMAX=40/3;
+let st='idle',meat=0,score=0,d=0,zone=[0.55,0.72],speed=0.32,kx=0,kdir=1,target=160,cutAt=null,last=0,raf=0,side='앞',flips=0;
+const mix=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),B=p(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+const col=x=>x<0.5?mix('#f28fa0','#c8683f',x/0.5):mix('#c8683f','#2b1a12',(x-0.5)/0.5);
+const MX=70,MW=180,MY=58,MH=84;
+function draw(){
+  const c=col(st==='cut'||st==='between'||st==='done'?Math.min(d,1):d);
+  let s=`<rect width="320" height="200" rx="18" fill="#2b2b2b"/>`;
+  for(let i=0;i<9;i++)s+=`<line x1="${20+i*35}" y1="14" x2="${20+i*35}" y2="186" stroke="#555" stroke-width="5" stroke-linecap="round"/>`;
+  const piece=(x,w,dx)=>`<g transform="translate(${dx} 0)"><rect x="${x}" y="${MY}" width="${w}" height="${MH}" rx="16" fill="${c}" stroke="#00000055" stroke-width="2"/><path d="M${x+10} ${MY+28} q${w*0.3} -14 ${w*0.6} 6 M${x+14} ${MY+58} q${w*0.25} 12 ${w*0.55} -4" stroke="#fff6" stroke-width="5" fill="none" stroke-linecap="round"/>${d>0.45&&d<0.85?`<g stroke="#00000044" stroke-width="4">${[0,1,2].map(i=>`<line x1="${x+18+i*w/3.4}" y1="${MY+10}" x2="${x+8+i*w/3.4}" y2="${MY+MH-10}"/>`).join('')}</g>`:''}</g>`;
+  if(cutAt===null){s+=`<clipPath id="cp"><rect x="${MX}" y="${MY}" width="${MW}" height="${MH}" rx="16"/></clipPath>`+piece(MX,MW,0)}
+  else{const L=cutAt-MX;s+=`<clipPath id="cl"><rect x="${MX}" y="0" width="${L}" height="200"/></clipPath><clipPath id="cr"><rect x="${cutAt}" y="0" width="${MX+MW-cutAt}" height="200"/></clipPath><g clip-path="url(#cl)">${piece(MX,MW,0)}</g><g clip-path="url(#cr)" transform="translate(12 0)">${piece(MX,MW,0)}</g>`}
+  if(st==='grill'&&!reduce){for(let i=0;i<3;i++){const y=MY-8-((last/12+i*20)%40);s+=`<circle cx="${110+i*45}" cy="${y}" r="${6+i}" fill="#ffffff${d>0.8?'55':'22'}"/>`}}
+  if(st==='cut'){s+=`<line x1="${target}" y1="${MY-14}" x2="${target}" y2="${MY+MH+14}" stroke="#ffc533" stroke-width="3" stroke-dasharray="6 5"/><g transform="translate(${kx} 0)"><line x1="0" y1="${MY-22}" x2="0" y2="${MY+MH+22}" stroke="#e8e8e8" stroke-width="4"/><text x="0" y="${MY-26}" font-size="22" text-anchor="middle">✂️</text></g>`}
+  s+=`<text x="160" y="190" fill="#fff9" font-size="13" text-anchor="middle" font-family="Jua,sans-serif">${meat+1>MEATS?MEATS:meat+1} / ${MEATS}번째 고기 · ${st==='cut'?'자르기':side+'면'}</text>`;
+  $('#grill').innerHTML=s;
+  $('#gneedle').style.left=Math.min(d,1)*100+'%';
+}
+function setZone(){const w=0.17-meat*0.03,z0=0.5+Math.random()*(0.32-w);zone=[z0,z0+w];$('#gzone').style.left=z0*100+'%';$('#gzone').style.width=w*100+'%'}
+function loop(t){
+  const dt=last?Math.min((t-last)/1000,0.05):0;last=t;
+  if(st==='grill'){d+=speed*dt;if(d>=1){d=1;flipScore();}}
+  if(st==='cut'){kx+=kdir*(150+meat*50)*dt;if(kx>MX+MW){kx=MX+MW;kdir=-1}if(kx<MX){kx=MX;kdir=1}}
+  draw();if(st==='grill'||st==='cut')raf=requestAnimationFrame(loop);
+}
+function go(){cancelAnimationFrame(raf);last=0;raf=requestAnimationFrame(loop)}
+function msg(h){$('#gres').innerHTML=h}
+function startMeat(){d=0;side='앞';flips=0;cutAt=null;speed=0.3+meat*0.08;setZone();st='grill';$('#gstep').textContent='굽는 중…';$('#gbtn').textContent='뒤집기!';msg('');go()}
+function flipScore(){
+  const c=(zone[0]+zone[1])/2,hw=(zone[1]-zone[0])/2,dist=Math.abs(d-c);
+  let p=0,m;
+  if(d>=1){m='앗, 타 버렸어요 🔥';}
+  else if(dist<=hw){p=GMAX/2*(1-0.5*dist/hw);m=dist<hw*0.3?'완벽한 굽기! 🔥':'좋아요, 노릇노릇!'}
+  else if(d<zone[0]){p=Math.max(0,GMAX/2*0.4-(zone[0]-d)*30);m='아직 덜 익었어요'}
+  else{p=Math.max(0,GMAX/2*0.4-(d-zone[1])*30);m='살짝 탔어요'}
+  score+=p;$('#gscore').textContent=Math.round(score);
+  flips++;
+  if(flips<2){side='뒷';msg(m+' 이제 뒷면!');d=0;setZone();last=0}
+  else{msg(m+' 이제 잘라 볼까요?');st='cut';d=0.62;kx=MX;kdir=1;target=MX+MW*(0.3+Math.random()*0.4);$('#gstep').textContent='자르는 중…';$('#gbtn').textContent='자르기!'}
+}
+function cutScore(){
+  cutAt=kx;const dist=Math.abs(kx-target),p=Math.max(0,CMAX*(1-dist/40));
+  score+=p;$('#gscore').textContent=Math.round(score);
+  msg(dist<4?'칼각 장인! ✂️':dist<15?'깔끔하게 잘랐어요':'조금 삐뚤었어요');
+  meat++;st=meat>=MEATS?'done':'between';draw();
+  if(st==='done')finish();else{$('#gstep').textContent='다음 고기 준비';$('#gbtn').textContent='다음 고기'}
+}
+function title(s){return s>=90?'고기 장인 👑':s>=70?'집게 에이스':s>=45?'집게 견습생':'숯 제조기 😅'}
+function load(){try{return JSON.parse(localStorage.getItem('mukgame-rank')||'[]')}catch(e){return []}}
+function finish(){
+  const s=Math.round(score),nm=($('#gname').value||'도전자').trim().slice(0,10);
+  msg(`<b>${s}점</b> · ${title(s)}`);$('#gstep').textContent='끝!';$('#gbtn').textContent='다시 하기';
+  const r=load();r.push({n:nm,s});r.sort((a,b)=>b.s-a.s);const top=r.slice(0,5);
+  try{localStorage.setItem('mukgame-rank',JSON.stringify(top))}catch(e){}
+  rank(top);
+}
+function rank(r){$('#grank').innerHTML=r.length?r.map(x=>`<li><span>${esc(x.n)}</span><b>${esc(x.s)}점</b></li>`).join(''):'<li><span>아직 기록이 없어요</span></li>'}
+function act(){
+  if(st==='idle'||st==='done'){meat=0;score=0;$('#gscore').textContent='0';startMeat()}
+  else if(st==='grill')flipScore();
+  else if(st==='cut')cutScore();
+  else if(st==='between')startMeat();
+}
+$('#gbtn').addEventListener('click',act);
+$('#grill').addEventListener('click',act);
+setZone();draw();rank(load());
 }
 </script>
 </body>
