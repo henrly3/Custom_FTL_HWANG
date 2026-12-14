@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>먹게임</title>
+<meta name="claude:search" content="식당 테이블에서 QR로 여는 모바일 미니게임 데모 페이지입니다. 이름을 넣고 사다리를 타서 오늘 계산할 사람을 정하거나, 메뉴를 넣고 룰렛을 돌려 먹을 메뉴를 고릅니다. 토마토색 상단과 둥근 한글 글씨의 밝은 식당 분위기 화면입니다. 사다리타기, 돌림판, 메뉴 추천 게임이라고도 부릅니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fffaf2,#1d1411);--ink:light-dark(#2a1a14,#f6ebe0);
+--red:#e8432e;--yel:#ffc533;--card:light-dark(#fff,#2a1d18);--line:light-dark(#f0dccb,#45322a);--mut:light-dark(#7a6155,#bfa999)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--red);color:#fff;padding:22px 16px 64px;text-align:center}
+header h1{font:44px/1.05 Jua,sans-serif;margin:0}
+header p{margin:6px 0 0;opacity:.92}
+#store{font:inherit;color:#fff;background:transparent;border:0;border-bottom:2px dashed #ffffff88;text-align:center;width:min(260px,80%);padding:2px 4px;font-size:16px}
+#store:focus{outline:none;border-bottom-color:var(--yel)}
+main{max-width:720px;margin:-44px auto 40px;padding:0 16px}
+.tabs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:14px}
+.tabs button{font:20px Jua,sans-serif;min-height:52px;border:0;border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 2px 0 var(--line);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--yel);color:#2a1a14}
+section{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 3px 0 var(--line)}
+section[hidden]{display:none}
+h2{font:26px/1.1 Jua,sans-serif;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 14px}
+label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
+textarea,input[type=text]{width:100%;font:16px "Gowun Dodum",sans-serif;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+textarea{min-height:74px;resize:vertical}
+textarea:focus,input:focus,button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{font:19px Jua,sans-serif;min-height:48px;padding:0 20px;border:0;border-radius:14px;background:var(--red);color:#fff;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+#lad{width:100%;display:block;margin-top:14px;touch-action:manipulation}
+#lad text{font-family:Jua,sans-serif}
+#lad .nm{cursor:pointer}
+.res{margin-top:12px;text-align:center;font:24px/1.3 Jua,sans-serif;min-height:32px}
+.res b{color:var(--red)}
+.list{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px;font-size:15px}
+.list span{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.list span.hit{background:var(--red);color:#fff;border-color:var(--red)}
+.wheelbox{position:relative;width:min(340px,100%);margin:16px auto 0}
+.wheelbox svg{width:100%;display:block}
+#wh{transform-origin:0 0;transition:transform 4.2s cubic-bezier(.12,.7,.1,1)}
+.pin{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:28px solid var(--ink);filter:drop-shadow(0 2px 0 var(--yel))}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 30px}
+@media(prefers-reduced-motion:reduce){#wh{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>먹게임</h1>
+  <p><input id="store" type="text" value="먹게임 데모 식당" aria-label="가게 이름"><br>테이블에 오신 걸 환영해요</p>
+</header>
+<main>
+  <div class="tabs" role="tablist">
+    <button id="t1" role="tab" aria-selected="true" aria-controls="p1">🪜 누가 쏠까?</button>
+    <button id="t2" role="tab" aria-selected="false" aria-controls="p2">🎡 뭐 먹지?</button>
+  </div>
+
+  <section id="p1" role="tabpanel" aria-labelledby="t1">
+    <h2>계산할 사람 사다리타기</h2>
+    <p class="sub">이름을 넣고 사다리를 만든 뒤, 위의 이름을 눌러 내려가 보세요.</p>
+    <label for="names">함께 온 사람 (쉼표로 구분, 2~8명)</label>
+    <textarea id="names">민수, 지영, 현우, 서연</textarea>
+    <label for="prize">당첨 내용</label>
+    <input id="prize" type="text" value="오늘 계산 당첨!">
+    <div class="row">
+      <button class="btn" id="mk">사다리 만들기</button>
+      <button class="btn alt" id="all" disabled>모두 공개</button>
+    </div>
+    <svg id="lad" viewBox="0 0 400 420" role="img" aria-label="사다리"></svg>
+    <div class="res" id="lres" aria-live="polite"></div>
+    <div class="list" id="llist"></div>
+  </section>
+
+  <section id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+    <h2>메뉴 룰렛</h2>
+    <p class="sub">고민될 땐 돌림판에게 맡겨 보세요.</p>
+    <label for="menus">메뉴 (쉼표로 구분, 2~12개)</label>
+    <textarea id="menus">김치찌개, 된장찌개, 제육볶음, 돈까스, 냉면, 비빔밥</textarea>
+    <div class="row">
+      <button class="btn" id="spin">돌리기</button>
+      <button class="btn alt" id="upd">메뉴 반영</button>
+    </div>
+    <div class="wheelbox"><div class="pin"></div><svg viewBox="-110 -110 220 220" aria-label="메뉴 룰렛"><g id="wh"></g><circle r="14" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/></svg></div>
+    <div class="res" id="wres" aria-live="polite"></div>
+  </section>
+</main>
+<footer>데모 화면입니다 · 이름과 메뉴는 예시이며 이 기기에만 저장돼요</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const split=v=>v.split(/[,\n]/).map(s=>s.trim()).filter(Boolean);
+const save=(k,v)=>{try{localStorage.setItem('mukgame-'+k,v)}catch(e){}};
+const load=k=>{try{return localStorage.getItem('mukgame-'+k)}catch(e){return null}};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+for(const id of ['store','names','prize','menus']){const v=load(id);if(v!==null)$('#'+id).value=v;$('#'+id).addEventListener('input',e=>save(id,e.target.value))}
+
+const tabs=[['#t1','#p1'],['#t2','#p2']];
+tabs.forEach(([t,p])=>$(t).addEventListener('click',()=>{tabs.forEach(([t2,p2])=>{$(t2).setAttribute('aria-selected',t2===t);$(p2).hidden=p2!==p})}));
+
+/* ---------- 사다리 ---------- */
+const COLORS=['#e8432e','#2f80ed','#16a085','#f39c12','#8e44ad','#d35400','#c2185b','#2c3e50'];
+let lad=null;
+const W=400,H=420,TOP=46,BOT=370,ROWS=11;
+function makeLadder(){
+  const names=split($('#names').value).slice(0,8);
+  if(names.length<2){$('#lres').textContent='두 명 이상 넣어 주세요';return}
+  const n=names.length,gap=W/n,xs=names.map((_,i)=>gap*i+gap/2);
+  const rungs=[];
+  for(let r=0;r<ROWS;r++){const row=Array(n-1).fill(false);for(let c=0;c<n-1;c++){if(!(c>0&&row[c-1])&&Math.random()<0.45)row[c]=true}rungs.push(row)}
+  const hit=Math.floor(Math.random()*n);
+  const ys=Array.from({length:ROWS},(_,r)=>TOP+18+(BOT-TOP-36)*(r+0.5)/ROWS);
+  lad={names,xs,ys,rungs,hit,done:new Set(),ends:[]};
+  names.forEach((_,i)=>{let c=i;for(let r=0;r<ROWS;r++){if(rungs[r][c])c++;else if(c>0&&rungs[r][c-1])c--}lad.ends[i]=c});
+  drawLadder();$('#all').disabled=false;$('#lres').textContent='이름을 눌러 보세요';$('#llist').innerHTML='';
+}
+function pathFor(i){
+  const {xs,ys,rungs}=lad;let c=i,pts=[[xs[c],TOP]];
+  for(let r=0;r<ROWS;r++){pts.push([xs[c],ys[r]]);if(rungs[r][c])c++;else if(c>0&&rungs[r][c-1])c--;pts.push([xs[c],ys[r]])}
+  pts.push([xs[c],BOT]);return pts.map(p=>p.join(',')).join(' ');
+}
+function drawLadder(){
+  const {names,xs,ys,rungs,hit,done,ends}=lad;
+  let s='';
+  xs.forEach(x=>s+=`<line x1="${x}" y1="${TOP}" x2="${x}" y2="${BOT}" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/>`);
+  rungs.forEach((row,r)=>row.forEach((on,c)=>{if(on)s+=`<line x1="${xs[c]}" y1="${ys[r]}" x2="${xs[c+1]}" y2="${ys[r]}" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/>`}));
+  done.forEach(i=>s+=`<polyline points="${pathFor(i)}" fill="none" stroke="${COLORS[i]}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`);
+  names.forEach((nm,i)=>{const t=nm.length>4?nm.slice(0,4)+'…':nm;s+=`<g class="nm" data-i="${i}" tabindex="0" role="button" aria-label="${esc(nm)} 내려가기"><rect x="${xs[i]-28}" y="6" width="56" height="32" rx="10" fill="${COLORS[i]}"/><text x="${xs[i]}" y="28" fill="#fff" font-size="16" text-anchor="middle">${esc(t)}</text></g>`});
+  xs.forEach((x,c)=>{const owner=ends.indexOf(c),shown=done.has(owner),win=c===hit;s+=`<rect x="${x-28}" y="${BOT+8}" width="56" height="34" rx="10" fill="${shown?(win?'var(--red)':'var(--card)'):'var(--yel)'}" stroke="var(--line)" stroke-width="2"/><text x="${x}" y="${BOT+31}" font-size="15" text-anchor="middle" fill="${shown&&win?'#fff':'#2a1a14'}">${shown?(win?'당첨':'통과'):'?'}</text>`});
+  $('#lad').innerHTML=s;
+}
+function reveal(i,animate){
+  if(!lad||lad.done.has(i))return;
+  lad.done.add(i);drawLadder();
+  const pl=[...$('#lad').querySelectorAll('polyline')].pop();
+  if(animate&&!reduce&&pl){const L=pl.getTotalLength();pl.style.strokeDasharray=L;pl.style.strokeDashoffset=L;pl.getBoundingClientRect();pl.style.transition='stroke-dashoffset 1.6s ease';pl.style.strokeDashoffset=0}
+  const win=lad.ends[i]===lad.hit,nm=lad.names[i];
+  $('#lres').innerHTML=win?`<b>${esc(nm)}</b> — ${esc($('#prize').value||'당첨!')} 🎉`:`${esc(nm)} 님은 통과!`;
+  renderList();
+}
+function renderList(){
+  $('#llist').innerHTML=[...lad.done].map(i=>`<span class="${lad.ends[i]===lad.hit?'hit':''}">${esc(lad.names[i])} · ${lad.ends[i]===lad.hit?'당첨':'통과'}</span>`).join('');
+}
+$('#mk').addEventListener('click',makeLadder);
+$('#all').addEventListener('click',()=>{if(!lad)return;lad.names.forEach((_,i)=>lad.done.add(i));drawLadder();const w=lad.ends.indexOf(lad.hit);$('#lres').innerHTML=`<b>${esc(lad.names[w])}</b> — ${esc($('#prize').value||'당첨!')} 🎉`;renderList()});
+const pick=e=>{const g=e.target.closest('.nm');if(g)reveal(+g.dataset.i,true)};
+$('#lad').addEventListener('click',pick);
+$('#lad').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
+makeLadder();
+
+/* ---------- 룰렛 ---------- */
+const WC=['#e8432e','#ffc533','#f28c38','#fff3dc','#c7362a','#ffe08a'];
+let menus=[],rot=0,spinning=false;
+function arc(a0,a1){const r=100,p=a=>[r*Math.cos(a*Math.PI/180),r*Math.sin(a*Math.PI/180)];const [x0,y0]=p(a0),[x1,y1]=p(a1);return `M0,0 L${x0},${y0} A${r},${r} 0 ${a1-a0>180?1:0} 1 ${x1},${y1} Z`}
+function drawWheel(){
+  menus=split($('#menus').value).slice(0,12);
+  if(menus.length<2){$('#wres').textContent='메뉴를 두 개 이상 넣어 주세요';$('#wh').innerHTML='';return}
+  const seg=360/menus.length;let s='';
+  menus.forEach((m,i)=>{const a0=i*seg-90,a1=a0+seg,mid=a0+seg/2,f=WC[i%WC.length],dark=f==='#fff3dc'||f==='#ffe08a'||f==='#ffc533';const t=m.length>6?m.slice(0,6)+'…':m;
+    s+=`<path d="${arc(a0,a1)}" fill="${f}" stroke="#2a1a14" stroke-width="1.5"/><text transform="rotate(${mid}) translate(62 0)" fill="${dark?'#2a1a14':'#fff'}" font-family="Jua,sans-serif" font-size="${menus.length>8?9:11}" text-anchor="middle" dominant-baseline="middle">${esc(t)}</text>`});
+  $('#wh').innerHTML=s;$('#wres').textContent='';
+}
+$('#upd').addEventListener('click',drawWheel);
+$('#spin').addEventListener('click',()=>{
+  if(spinning)return;drawWheel();if(menus.length<2)return;
+  const i=Math.floor(Math.random()*menus.length),seg=360/menus.length;
+  const target=(360-(i*seg+seg/2)%360)%360;
+  rot+=360*5+((target-rot%360)+360)%360;
+  spinning=true;$('#spin').disabled=true;$('#wres').textContent='두구두구…';
+  $('#wh').style.transform=`rotate(${rot}deg)`;
+  setTimeout(()=>{spinning=false;$('#spin').disabled=false;$('#wres').innerHTML=`오늘은 <b>${esc(menus[i])}</b> 어때요? 😋`},reduce?50:4300);
+});
+drawWheel();
+}
+</script>
+</body>
+</html>
